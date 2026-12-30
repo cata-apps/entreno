@@ -1,6 +1,6 @@
 import {EXERCISES as E,GROUPS,ROUTINES,SESSIONS,duration} from './data.js';
 import {POSES,figure} from './poses.js';
-import {db,load,save,replace,num,parseBackup,routine,lastSets,history,nextId,isRecord,volume} from './store.js';
+import {db,load,save,replace,num,parseBackup,routine,lastSets,history,nextId,isRecord,volume,unsaved} from './store.js';
 const $=s=>document.querySelector(s),app=$('#app'),rest=$('#rest');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:1});
@@ -36,8 +36,9 @@ hoy(){
     return `<span class="${g?'g ':''}${y?'y ':''}${k===day(now)?'now':''}">${d}<i aria-label="${date(x)}${g?', gym':''}${y?', yoga':''}">${x.getDate()}</i></span>`;}).join('');
   const r=routine(nextId(db.logs)),last=db.logs.at(-1),today=last&&day(last.at)===day(now);
   const doneY=Y.has(day(now));const sid=today?last.stretch||'estira-todo':db.yoga.at(-1)?.id==='vinyasa'?'caderas':'vinyasa',s=SESSIONS.find(s=>s.id===sid);
-  const d=date(now);
+  const d=date(now),pend=db.active?0:unsaved(db);
   return `<h1>${d[0].toUpperCase()+d.slice(1)}</h1><div class="week">${wk}</div>
+  ${pend?`<section class="tip"><p>${plural(pend,'sesión','sesiones')} sin copia de seguridad. Guárdala en Archivos, dentro de iCloud Drive.</p><button class="link" data-act="export">Guardar copia</button></section>`:''}
   ${db.active?`<section class="next"><p>Entreno en curso</p><h2>${esc(db.active.name)}</h2><p>${plural(count().done,'serie hecha','series hechas')} de ${count().all}</p><a class="btn" href="#entreno">Continuar</a></section>`
   :`<section class="next"><p>${today?'Próximo entreno':'Hoy toca'}</p><h2>${r.name}</h2><p>${r.desc}</p><ul>${r.ex.slice(0,4).map(e=>`<li>${E[e.id].name}</li>`).join('')}<li>y ${r.ex.length-4} más</li></ul><a class="btn" href="#rutina/${r.id}">Ver rutina</a></section>`}
   <a class="yo" href="#sesion/${s.id}"><div><p class="soft small">${today&&!doneY?'Para estirar ahora':'Yoga en casa'}</p><h2>${s.name}</h2><span>${mins(s)} min</span></div>${figure(today?'cachorro':'guerrero2')}</a>`;
@@ -164,9 +165,9 @@ back(){if(window.history.length>1)window.history.back();else go('progreso');},
 play({id}){unlock();play={s:SESSIONS.find(s=>s.id===id),i:0,t:0,real:0,on:true,last:Date.now()};announce();go('practica');},
 toggle(){yoga();if(!play||play.end)return;play.on=!play.on;play.last=Date.now();if(play.on){if(play.t<2)announce();}else hush();render();},
 prev(){step(play.t>3+play.s.steps[play.i].prep?0:-1);},skip(){step(1);},leave(){go('hoy');},
-async export(){const name=`serie-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});
-  if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});}catch(e){if(e.name!=='AbortError')toast('No se ha podido guardar la copia');}return;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);},
+async export(){const at=Date.now(),saved=()=>{db.backupAt=at;persist();render();},name=`serie-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});
+  if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});saved();}catch(e){if(e.name!=='AbortError')toast('No se ha podido guardar la copia');}return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);saved();},
 import(){$('#file').click();}
 };
 let armed=null,armT;

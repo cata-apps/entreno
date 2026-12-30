@@ -165,7 +165,7 @@ back(){if(window.history.length>1)window.history.back();else go('progreso');},
 play({id}){unlock();play={s:SESSIONS.find(s=>s.id===id),i:0,t:0,real:0,on:true,last:Date.now()};announce();go('practica');},
 toggle(){yoga();if(!play||play.end)return;play.on=!play.on;play.last=Date.now();if(play.on){if(play.t<2)announce();}else hush();render();},
 prev(){step(play.t>3+play.s.steps[play.i].prep?0:-1);},skip(){step(1);},leave(){go('hoy');},
-async export(){const at=Date.now(),saved=()=>{db.backupAt=at;persist();render();},name=`serie-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});
+async export(){const at=Date.now(),saved=()=>{db.backupAt=at;persist();render();},name=`tempo-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});saved();}catch(e){if(e.name!=='AbortError')toast('No se ha podido guardar la copia');}return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);saved();},
 import(){$('#file').click();}
@@ -177,7 +177,7 @@ document.addEventListener('click',ev=>{unlock();const b=ev.target.closest('[data
 document.addEventListener('input',ev=>{const d=ev.target.dataset;if(d.set&&db.active){const s=db.active.ex[d.i].sets[d.j];s[d.set]=ev.target.value.replace(/[^\d.,]/g,'');persist();}
   else if(d.draft&&db.draft){if(d.i!==undefined)db.draft.ex[d.i][d.draft]=ev.target.value;else db.draft.name=ev.target.value;persist();}
   else if(d.setting){db.settings[d.setting]=ev.target.checked;persist();}});
-document.addEventListener('change',async ev=>{if(ev.target.id!=='file'||!ev.target.files[0])return;try{replace(parseBackup(await ev.target.files[0].text()));toast('Copia recuperada');render();}catch{toast('Ese archivo no es una copia válida de Serie');ev.target.value='';}});
+document.addEventListener('change',async ev=>{if(ev.target.id!=='file'||!ev.target.files[0])return;try{replace(parseBackup(await ev.target.files[0].text()));toast('Copia recuperada');render();}catch{toast('Ese archivo no es una copia válida de Tempo');ev.target.value='';}});
 addEventListener('hashchange',render);
 load();navigator.storage?.persist?.();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

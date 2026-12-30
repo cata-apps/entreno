@@ -1,4 +1,5 @@
 import {EXERCISES,ROUTINES,CYCLE} from './data.js';
+// Nombre inicial de la app. No cambiar: se perdería el acceso a los datos guardados.
 const KEY='serie-v1';
 export const blank=()=>({v:1,custom:[],logs:[],yoga:[],active:null,draft:null,backupAt:0,settings:{voice:true,sound:true}});
 export const num=x=>{const n=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(n)&&n>=0?n:null;};

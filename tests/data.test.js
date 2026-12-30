@@ -7,4 +7,4 @@ test('sesiones usan posturas existentes y duran lo prometido',()=>{for(const s o
 test('figuras sin coordenadas rotas',()=>{for(const id in POSES)assert(!/NaN|undefined/.test(figure(id)),id);});
 test('cada ejercicio tiene dibujo y músculos',()=>{assert.deepEqual(Object.keys(GYM).sort(),Object.keys(EXERCISES).sort());
  for(const e of Object.values(EXERCISES)){assert(!/NaN|undefined/.test(demo(e.id,e.name)+mapa(e)),e.id);assert(e.prin.length,e.id);for(const m of [...e.prin,...e.sec])assert(MUSCULOS[m],e.id+m);}});
-test('cada postura tiene sánscrito y pronunciación',()=>{for(const p of Object.values(POSES))assert(p.s&&p.r&&p.n&&p.c,p.n);});
+test('posturas con nombre e indicación; toda pronunciación tiene su nombre en sánscrito',()=>{for(const p of Object.values(POSES)){assert(p.n&&p.c);if(p.r)assert(p.s,p.n);}});

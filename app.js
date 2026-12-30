@@ -86,12 +86,12 @@ yoga(){return `<h1>Yoga</h1><h2>Sesiones completas</h2><ul class="list">${SESSIO
 sesion(id){const s=SESSIONS.find(s=>s.id===id);if(!s)return null;const parts=[...new Set(s.steps.map(x=>x.part))];
   return `${back('yoga','Yoga')}<h1>${s.name}</h1><p class="soft">${mins(s)} min. ${s.desc}</p><div class="stack"><button class="btn yoga" data-act="play" data-id="${id}">Empezar sesión</button></div>
   <details class="voz"><summary>Voz y sánscrito</summary>${voiceUI()}</details>
-  ${parts.map(p=>{const st=s.steps.filter(x=>x.part===p),m=new Map();st.forEach(x=>m.set(x.p,(m.get(x.p)||0)+x.s+x.prep));return `<h2>${p}, ${Math.max(1,Math.round(st.reduce((a,x)=>a+x.s+x.prep,0)/60))} min</h2><ul class="list">${[...m].map(([k])=>`<li class="row"><div class="thumb">${figure(k)}</div><div><b>${POSES[k].n}</b><span class="soft small">${POSES[k].s}</span></div></li>`).join('')}</ul>`;}).join('')}
+  ${parts.map(p=>{const st=s.steps.filter(x=>x.part===p),m=new Map();st.forEach(x=>m.set(x.p,(m.get(x.p)||0)+x.s+x.prep));return `<h2>${p}, ${Math.max(1,Math.round(st.reduce((a,x)=>a+x.s+x.prep,0)/60))} min</h2><ul class="list">${[...m].map(([k])=>`<li class="row"><div class="thumb">${figure(k)}</div><div><b>${POSES[k].n}</b>${POSES[k].s&&POSES[k].s!==POSES[k].n?`<span class="soft small">${POSES[k].s}</span>`:''}</div></li>`).join('')}</ul>`;}).join('')}
   <p class="soft small" style="margin-top:24px">Si algo duele, sal de la postura. Notar estiramiento es normal; el dolor agudo, no.</p>`;},
 practica(){if(!play)return null;const s=play.s,x=s.steps[play.i];if(play.end)return `<div class="stage">${figure('facil')}</div><h1>Sesión terminada</h1><p class="soft">${s.name}, ${Math.max(1,Math.round(play.real/60))} min.</p><div class="ctl" style="grid-template-columns:1fr"><button class="main" data-act="leave">Volver a hoy</button></div>`;
   const P=POSES[x.p],nx=s.steps[play.i+1];
   return `<div class="top"><button class="link" data-act="leave" data-sure="Toca otra vez para salir">Salir</button><span class="soft" id="left"></span></div><div class="prog"><i id="bar"></i></div>
-  <div class="stage">${figure(x.p,x.side==='izquierdo')}</div><p class="soft" id="phase"></p><h1>${P.n}${x.side?', lado '+x.side:''}</h1><p class="soft" lang="sa-Latn">${P.s}</p><div class="clock" id="clock" role="timer"></div><p class="cue">${P.c}</p><p class="soft small">${nx?'Después: '+POSES[nx.p].n+(nx.side&&nx.side!==x.side?', lado '+nx.side:''):'Última postura'}</p>
+  <div class="stage">${figure(x.p,x.side==='izquierdo')}</div><p class="soft" id="phase"></p><h1>${P.n}${x.side?', lado '+x.side:''}</h1>${P.s&&P.s!==P.n?`<p class="soft" lang="sa-Latn">${P.s}</p>`:''}<div class="clock" id="clock" role="timer"></div><p class="cue">${P.c}</p><p class="soft small">${nx?'Después: '+POSES[nx.p].n+(nx.side&&nx.side!==x.side?', lado '+nx.side:''):'Última postura'}</p>
   <div class="ctl"><button data-act="prev">Anterior</button><button class="main" data-act="toggle">${play.on?'Pausa':'Seguir'}</button><button data-act="skip">Siguiente</button></div>`;},
 progreso(){const ids=[...new Set(db.logs.flatMap(l=>l.ex.map(e=>e.id)))],all=[...db.logs.map(l=>({at:l.at,n:l.name,m:l.mins,h:`resumen/${l.at}`})),...db.yoga.map(y=>({at:y.at,n:y.name,m:y.mins,h:`sesion/${esc(y.id)}`}))].sort((a,b)=>b.at-a.at);
   const w=Date.now()-28*864e5,g=db.logs.filter(l=>l.at>w),y=db.yoga.filter(l=>l.at>w);
@@ -134,7 +134,7 @@ function yoga(){const now=Date.now();if(play.on){const dt=(now-play.last)/1000;p
   const c=$('#clock');if(!c)return;c.textContent=mmss(Math.ceil((prep?x.prep:total())-play.t));$('#phase').textContent=play.on?(prep?'Prepárate':x.part):'En pausa';
   const all=duration(play.s),done=play.s.steps.slice(0,play.i).reduce((a,x)=>a+x.s+x.prep,0)+play.t;$('#bar').style.transform=`scaleX(${done/all})`;$('#left').textContent=`Quedan ${Math.max(1,Math.round((all-done)/60))} min`;}
 const leer=s=>s.replace(/ (I{1,3})$/,(_,n)=>' '+['uno','dos','tres'][n.length-1]);
-function announce(){const x=play.s.steps[play.i],p=POSES[x.p],largo=x.prep===PREP_LONG;say(leer(p.n)+(db.settings.sanskrit!==false?`, ${p.r}`:'')+(x.side?`, ${largo?'lado ':''}${x.side}`:'')+(largo?`. ${p.c}`:''));}
+function announce(){const x=play.s.steps[play.i],p=POSES[x.p],largo=x.prep===PREP_LONG;say(leer(p.n)+(p.r&&db.settings.sanskrit!==false?`, ${p.r}`:'')+(x.side?`, ${largo?'lado ':''}${x.side}`:'')+(largo?`. ${p.c}`:''));}
 const PREP_LONG=6;
 function step(d){const i=play.i+d;if(i>=play.s.steps.length){play.end=true;play.on=false;db.yoga.push({at:Date.now(),id:play.s.id,name:play.s.name,mins:Math.max(1,Math.round(play.real/60))});persist();chime([523,659,784]);say('Sesión terminada');render();return;}
   play.i=Math.max(0,i);play.t=0;play.rang=false;play.last=Date.now();if(play.on)announce();render();}
@@ -178,7 +178,7 @@ group({g}){pick.group=g;const x=$('.chips').scrollLeft;render();$('.chips').scro
 choose({id}){const {mode,i}=pick;if(mode==='draft')db.draft.ex.push(defaults(id));else if(mode==='add')db.active.ex.push(activeEx(defaults(id)));else{const o=db.active.ex[i],n=E[id].unit===E[o.id].unit?{...o.goal,id}:defaults(id);db.active.ex[i]={...activeEx(n),sets:newSets(o.sets.length)};}menu=null;persist();toast(`${E[id].name}, añadido`);location.replace(mode==='draft'?'#editar':'#entreno');},
 back(){if(window.history.length>1)window.history.back();else go('progreso');},
 play({id}){unlock();play={s:SESSIONS.find(s=>s.id===id),i:0,t:0,real:0,on:true,last:Date.now()};announce();go('practica');},
-listen(){if(!db.settings.voice)return toast('Activa antes la voz que guía');const p=POSES.guerrero2;say(leer(p.n)+(db.settings.sanskrit!==false?`, ${p.r}`:'')+`, lado derecho. ${p.c}`);},
+listen(){if(!db.settings.voice)return toast('Activa antes la voz que guía');const p=POSES.guerrero2;say(leer(p.n)+(p.r&&db.settings.sanskrit!==false?`, ${p.r}`:'')+`, lado derecho. ${p.c}`);},
 toggle(){yoga();if(!play||play.end)return;play.on=!play.on;play.last=Date.now();if(play.on){if(play.t<2)announce();}else hush();render();},
 prev(){step(play.t>3+play.s.steps[play.i].prep?0:-1);},skip(){step(1);},leave(){go('hoy');},
 async export(){const at=Date.now(),saved=()=>{db.backupAt=at;persist();render();},name=`tempo-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});

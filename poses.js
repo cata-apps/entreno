@@ -4,7 +4,17 @@
 const LEG = { l: [[101,116],[101,143],[110,143]], m: [[98,116],[97,143],[106,143]] };
 const WAR = { l: [[125,113],[125,143],[134,143]], m: [[70,125],[42,141],[50,143]] };
 const COW = { a: [[128,124],[128,143]], l: [[84,140],[54,143],[48,143]] };
+// Los movimientos de pilates no llevan sánscrito (sin s ni r).
 export const POSES = {
+  respira: { n:'Respiración tumbada', c:'Lleva el aire a las costillas y suelta despacio.', f:{h:[153,137],t:[[133,141],[92,141]],a:[[119,126],[105,133]],l:[[70,116],[62,143],[53,143]]} },
+  bascula: { n:'Bascular la pelvis', c:'Al exhalar, acerca la espalda al suelo. Al inhalar, vuelve.', f:{h:[153,137],t:[[133,141],[112,144],[93,136]],a:[[119,126],[105,133]],l:[[70,113],[62,143],[53,143]]} },
+  puentep: { n:'Puente vértebra a vértebra', c:'Sube despegando la espalda poco a poco y baja igual de lento.', f:{h:[150,137],t:[[132,140],[96,113]],a:[[112,143],[92,143]],l:[[67,111],[69,143],[60,143]]} },
+  toques: { n:'Toques de pies', c:'Rodillas arriba. Baja un pie, roza el suelo y cambia.', f:{h:[153,137],t:[[133,141],[92,141]],a:[[119,143],[100,144]],l:[[92,111],[63,112],[56,106]],m:[[70,117],[55,141],[46,143]]} },
+  almeja: { n:'Apertura de rodilla', c:'De lado, pies juntos. Abre la rodilla sin girar la cadera.', f:{h:[152,130],t:[[132,134],[92,137]],a:[[121,119],[112,139]],l:[[71,115],[47,137],[39,139]],m:[[66,142],[46,143],[38,143]]} },
+  piernalado: { n:'Elevación de pierna', c:'De lado, sube la pierna larga y baja sin soltarla.', f:{h:[152,130],t:[[132,134],[92,138]],a:[[121,119],[112,139]],l:[[64,125],[37,112],[31,105]],m:[[62,142],[33,143],[25,143]]} },
+  contrarios: { n:'Brazo y pierna contrarios', c:'Alarga un brazo y la pierna contraria. La espalda no se mueve.', f:{h:[148,114],t:[[128,106],[84,108]],a:[[147,100],[167,95]],b:[[128,125],[128,143]],l:[[54,107],[25,105],[18,107]],m:[[84,140],[54,143],[48,143]]} },
+  planchar: { n:'Plancha lateral con rodillas', c:'Codo bajo el hombro, cadera alta.', f:{h:[150,93],t:[[134,106],[98,122]],a:[[135,142],[155,143]],b:[[134,86],[135,66]],l:[[72,140],[44,143]]} },
+  isquios: { n:'Isquios tumbada', c:'Pasa una cinta por el pie y sube la pierna. La espalda sigue apoyada.', f:{h:[153,137],t:[[133,141],[92,141]],a:[[117,125],[101,111]],l:[[90,111],[88,82],[96,78]],m:[[70,116],[62,143],[53,143]]} },
   montana: { n:'Montaña', s:'Tadasana', r:'tadásana', c:'Reparte el peso en los dos pies y alarga la coronilla.', f:{h:[100,24],t:[[100,44],[100,86]],a:[[105,64],[107,83]],b:[[95,64],[93,83]],...LEG} },
   brazos: { n:'Brazos arriba', s:'Hastasana', r:'jastásana', c:'Inhala y crece sin cerrar las costillas hacia arriba.', f:{h:[100,25],t:[[100,46],[100,86]],a:[[112,29],[113,9]],b:[[88,29],[87,9]],...LEG} },
   pinza: { n:'Pinza de pie', s:'Uttanasana', r:'utanásana', c:'Flexiona un poco las rodillas y suelta el cuello.', f:{h:[116,135],t:[[118,117],[114,92],[98,84]],a:[[127,130],[126,143]],...LEG} },

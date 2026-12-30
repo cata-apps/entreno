@@ -38,7 +38,11 @@ let lock=null,asking=false;async function awake(){const want=document.visibility
 // ---------- Pantallas ----------
 const back=(h,t='Volver')=>`<div class="top"><a class="link" href="#${h}">‹ ${t}</a></div>`;
 const rowR=r=>`<li><a class="row chev" href="#rutina/${r.id}"><div><b>${esc(r.name)}</b><span class="soft small">${esc(r.desc||plural(r.ex.length,'ejercicio','ejercicios'))}</span></div></a></li>`;
-const rowS=s=>`<li><a class="ses" href="#sesion/${s.id}">${figure({vinyasa:'guerrero2',fuerza:'guerrero3',caderas:'lagarto','estira-pierna':'cuadriceps','estira-torso':'cachorro','estira-todo':'costado'}[s.id])}<div><b>${s.name}</b><span class="small">${mins(s)} min</span><p class="soft small">${s.desc}</p></div></a></li>`;
+const rowS=s=>`<li><a class="ses" href="#sesion/${s.id}">${figure({vinyasa:'guerrero2',fuerza:'guerrero3',caderas:'lagarto','estira-pierna':'cuadriceps','estira-torso':'cachorro','estira-todo':'costado',flex:'isquios',pilates:'toques','estira-base':'zancada'}[s.id])}<div><b>${s.name}</b><span class="small">${mins(s)} min</span><p class="soft small">${s.desc}</p></div></a></li>`;
+const META=150; // minutos de cardio por semana
+function cardioUI(mon){const w=db.cardio.filter(c=>c.at>=new Date(mon).setHours(0,0,0,0)),t=w.reduce((a,c)=>a+c.mins,0);
+  return `<section class="tip cardio"><h2>Cardio</h2><p><b>${t}</b> de ${META} min esta semana</p><div class="prog"><i style="transform:scaleX(${Math.min(1,t/META)})"></i></div><p class="soft small">Caminar rápido, bici o cinta. Que puedas hablar, pero no cantar.</p>
+  <div class="mas">${[10,20,35].map(m=>`<button data-act="cardio" data-m="${m}" aria-label="Añadir ${m} minutos de cardio">+${m} min</button>`).join('')}</div>${w.length?'<button class="link" data-act="uncardio">Deshacer el último</button>':''}</section>`;}
 const V={
 hoy(){
   const now=new Date(),mon=new Date(now);mon.setHours(12,0,0,0);mon.setDate(now.getDate()-(now.getDay()+6)%7);
@@ -46,16 +50,17 @@ hoy(){
   const wk=['L','M','X','J','V','S','D'].map((d,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const k=day(x),g=G.has(k),y=Y.has(k);
     return `<span class="${g?'g ':''}${y?'y ':''}${k===day(now)?'now':''}">${d}<i aria-label="${date(x)}${g?', gym':''}${y?', yoga':''}">${x.getDate()}</i></span>`;}).join('');
   const r=routine(nextId(db.logs)),last=db.logs.at(-1),today=last&&day(last.at)===day(now);
-  const doneY=Y.has(day(now));const sid=today?last.stretch||'estira-todo':db.yoga.at(-1)?.id==='vinyasa'?'caderas':'vinyasa',s=SESSIONS.find(s=>s.id===sid);
+  const doneY=Y.has(day(now));const sid=today?last.stretch||'estira-todo':db.yoga.at(-1)?.id==='flex'?'pilates':'flex',s=SESSIONS.find(s=>s.id===sid);
   const d=date(now),pend=db.active?0:unsaved(db);
   return `<h1>${d[0].toUpperCase()+d.slice(1)}</h1><div class="week">${wk}</div>
   ${pend?`<section class="tip"><p>${plural(pend,'sesión','sesiones')} sin copia de seguridad. Guárdala en Archivos, dentro de iCloud Drive.</p><button class="link" data-act="export">Guardar copia</button></section>`:''}
   ${db.active?`<section class="next"><p>Entreno en curso</p><h2>${esc(db.active.name)}</h2><p>${plural(count().done,'serie hecha','series hechas')} de ${count().all}</p><a class="btn" href="#entreno">Continuar</a></section>`
   :`<section class="next"><p>${today?'Próximo entreno':'Hoy toca'}</p><h2>${r.name}</h2><p>${r.desc}</p><ul>${r.ex.slice(0,4).map(e=>`<li>${E[e.id].name}</li>`).join('')}<li>y ${r.ex.length-4} más</li></ul><a class="btn" href="#rutina/${r.id}">Ver rutina</a></section>`}
-  <a class="yo" href="#sesion/${s.id}"><div><p class="soft small">${today&&!doneY?'Para estirar ahora':'Yoga en casa'}</p><h2>${s.name}</h2><span>${mins(s)} min</span></div>${figure(today?'cachorro':'guerrero2')}</a>`;
+  <a class="yo" href="#sesion/${s.id}"><div><p class="soft small">${today&&!doneY?'Para estirar ahora':'En casa'}</p><h2>${s.name}</h2><span>${mins(s)} min</span></div>${figure(today?'cachorro':sid==='pilates'?'toques':'isquios')}</a>${cardioUI(+mon)}`;
 },
 gym(){return `<h1>Gym</h1>${db.active?`<div class="stack"><a class="btn" href="#entreno">Continuar ${esc(db.active.name)}</a></div>`:''}
-  <h2>Rutinas preparadas</h2><p class="soft small">Torso y pierna, cuatro días por semana. Alterna A y B.</p><ul class="list">${ROUTINES.map(rowR).join('')}</ul>
+  <h2>Base fuerte</h2><p class="soft small">Cuerpo completo, dos o tres días por semana. Alterna A y B. Termina cada serie pudiendo hacer dos o tres repeticiones más.</p><ul class="list">${ROUTINES.filter(r=>r.id.startsWith('base')).map(rowR).join('')}</ul>
+  <h2>Torso y pierna</h2><p class="soft small">Cuatro días por semana, con más carga.</p><ul class="list">${ROUTINES.filter(r=>!r.id.startsWith('base')).map(rowR).join('')}</ul>
   <h2>Mis rutinas</h2>${db.custom.length?`<ul class="list">${db.custom.map(rowR).join('')}</ul>`:'<p class="soft">Crea una desde cero, o abre una preparada y duplícala para cambiarla.</p>'}
   <div class="stack"><button class="btn alt" data-act="new">Crear rutina</button></div>`;},
 rutina(id){const r=routine(id);if(!r)return null;const own=db.custom.includes(r);
@@ -82,9 +87,9 @@ resumen(at){const l=db.logs.find(l=>l.at===+at);if(!l)return null;const s=SESSIO
   return `<h1>${esc(l.name)}, hecho</h1><dl class="facts"><dt>Duración</dt><dd>${l.mins} min</dd><dt>Series</dt><dd>${l.ex.reduce((a,e)=>a+e.sets.length,0)}</dd>${v?`<dt>Peso total movido</dt><dd>${fmt(v)} kg</dd>`:''}</dl>
   ${l.pr?.length?`<h2>Nuevas marcas</h2><ul class="list">${l.pr.map(id=>`<li><a class="row chev" href="#ejercicio/${id}"><div><b>${E[id].name}</b></div><span class="num">${setTxt(history([l],id)[0].best,id)}</span></a></li>`).join('')}</ul>`:''}
   ${s?`<a class="yo" style="margin-top:28px" href="#sesion/${s.id}"><div><p class="soft small">Para estirar ahora</p><h2>${s.name}</h2><span>${mins(s)} min</span></div>${figure('cachorro')}</a>`:''}<div class="stack"><a class="btn alt" href="#hoy">Volver a hoy</a></div>`;},
-yoga(){return `<h1>Yoga</h1><h2>Sesiones completas</h2><ul class="list">${SESSIONS.filter(s=>s.kind==='sesion').map(rowS).join('')}</ul><h2>Estirar tras el gym</h2><ul class="list">${SESSIONS.filter(s=>s.kind!=='sesion').map(rowS).join('')}</ul>`;},
+yoga(){return `<h1>Yoga y pilates</h1><h2>Sesiones cortas</h2><ul class="list">${SESSIONS.filter(s=>s.kind==='casa').map(rowS).join('')}</ul><h2>Yoga completo</h2><ul class="list">${SESSIONS.filter(s=>s.kind==='sesion').map(rowS).join('')}</ul><h2>Estirar tras el gym</h2><ul class="list">${SESSIONS.filter(s=>s.kind==='estirar').map(rowS).join('')}</ul>`;},
 sesion(id){const s=SESSIONS.find(s=>s.id===id);if(!s)return null;const parts=[...new Set(s.steps.map(x=>x.part))];
-  return `${back('yoga','Yoga')}<h1>${s.name}</h1><p class="soft">${mins(s)} min. ${s.desc}</p><div class="stack"><button class="btn yoga" data-act="play" data-id="${id}">Empezar sesión</button></div>
+  return `${back('yoga','Yoga y pilates')}<h1>${s.name}</h1><p class="soft">${mins(s)} min. ${s.desc}</p><div class="stack"><button class="btn yoga" data-act="play" data-id="${id}">Empezar sesión</button></div>
   <details class="voz"><summary>Voz y sánscrito</summary>${voiceUI()}</details>
   ${parts.map(p=>{const st=s.steps.filter(x=>x.part===p),m=new Map();st.forEach(x=>m.set(x.p,(m.get(x.p)||0)+x.s+x.prep));return `<h2>${p}, ${Math.max(1,Math.round(st.reduce((a,x)=>a+x.s+x.prep,0)/60))} min</h2><ul class="list">${[...m].map(([k])=>`<li class="row"><div class="thumb">${figure(k)}</div><div><b>${POSES[k].n}</b>${POSES[k].s&&POSES[k].s!==POSES[k].n?`<span class="soft small">${POSES[k].s}</span>`:''}</div></li>`).join('')}</ul>`;}).join('')}
   <p class="soft small" style="margin-top:24px">Si algo duele, sal de la postura. Notar estiramiento es normal; el dolor agudo, no.</p>`;},
@@ -95,7 +100,7 @@ practica(){if(!play)return null;const s=play.s,x=s.steps[play.i];if(play.end)ret
   <div class="ctl"><button data-act="prev">Anterior</button><button class="main" data-act="toggle">${play.on?'Pausa':'Seguir'}</button><button data-act="skip">Siguiente</button></div>`;},
 progreso(){const ids=[...new Set(db.logs.flatMap(l=>l.ex.map(e=>e.id)))],all=[...db.logs.map(l=>({at:l.at,n:l.name,m:l.mins,h:`resumen/${l.at}`})),...db.yoga.map(y=>({at:y.at,n:y.name,m:y.mins,h:`sesion/${esc(y.id)}`}))].sort((a,b)=>b.at-a.at);
   const w=Date.now()-28*864e5,g=db.logs.filter(l=>l.at>w),y=db.yoga.filter(l=>l.at>w);
-  return `<h1>Progreso</h1>${all.length?`<h2>Últimas cuatro semanas</h2><dl class="facts" style="margin-top:4px"><dt>Entrenos de gym</dt><dd>${g.length}</dd><dt>Sesiones de yoga</dt><dd>${y.length}</dd><dt>Minutos en total</dt><dd>${fmt([...g,...y].reduce((a,x)=>a+x.mins,0))}</dd></dl>`:'<div class="empty"><b>Aún no hay entrenos</b><p>Termina una rutina o una sesión y aquí verás tu historial y la evolución de cada ejercicio.</p></div>'}
+  return `<h1>Progreso</h1>${all.length?`<h2>Últimas cuatro semanas</h2><dl class="facts" style="margin-top:4px"><dt>Entrenos de gym</dt><dd>${g.length}</dd><dt>Yoga y pilates</dt><dd>${y.length}</dd><dt>Cardio</dt><dd>${fmt(db.cardio.filter(c=>c.at>w).reduce((a,c)=>a+c.mins,0))} min</dd><dt>Minutos en total</dt><dd>${fmt([...g,...y,...db.cardio.filter(c=>c.at>w)].reduce((a,x)=>a+x.mins,0))}</dd></dl>`:'<div class="empty"><b>Aún no hay entrenos</b><p>Termina una rutina o una sesión y aquí verás tu historial y la evolución de cada ejercicio.</p></div>'}
   ${ids.length?`<h2>Por ejercicio</h2><ul class="list">${ids.map(id=>`<li><a class="row chev" href="#ejercicio/${id}"><div><b>${E[id].name}</b><span class="soft small">${plural(history(db.logs,id).length,'entreno','entrenos')}</span></div><span class="num">${setTxt(history(db.logs,id).at(-1).best,id)}</span></a></li>`).join('')}</ul>`:''}
   ${all.length?`<h2>Historial</h2><ul class="list">${all.slice(0,40).map(x=>`<li><a class="row chev" href="#${x.h}"><div><b>${esc(x.n)}</b><span class="soft small">${date(x.at)}</span></div><span class="num">${x.m} min</span></a></li>`).join('')}</ul>`:''}
   <h2>Ajustes</h2><label class="sw">Sonidos<input type="checkbox" role="switch" data-setting="sound" ${db.settings.sound?'checked':''}></label><h2>Voz de yoga</h2>${voiceUI()}
@@ -114,7 +119,7 @@ const count=()=>{const s=db.active.ex.flatMap(e=>e.sets);return {all:s.length,do
 function render(){const [n,id]=route(),html=Object.hasOwn(V,n)?V[n](id):null;if(html===null){location.replace('#hoy');return;}
   if(play&&n!=='practica'){play=null;hush();}
   app.innerHTML=html;document.body.classList.toggle('play',n==='practica');$('meta[name=theme-color]').content=n==='practica'?'#36203a':'#f8f2f3';
-  $('#tabs').innerHTML=Object.entries({hoy:'Hoy',gym:'Gym',yoga:'Yoga',progreso:'Progreso'}).map(([k,t])=>`<a href="#${k}" ${TAB[n]===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t}</a>`).join('');
+  $('#tabs').innerHTML=Object.entries({hoy:'Hoy',gym:'Gym',yoga:'Yoga y pilates',progreso:'Progreso'}).map(([k,t])=>`<a href="#${k}" ${TAB[n]===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t}</a>`).join('');
   if(shown!==location.hash){scrollTo(0,0);shown=location.hash;app.focus({preventScroll:true});}tick();awake();}
 
 // ---------- Relojes (basados en la hora real) ----------
@@ -181,6 +186,7 @@ play({id}){unlock();play={s:SESSIONS.find(s=>s.id===id),i:0,t:0,real:0,on:true,l
 listen(){if(!db.settings.voice)return toast('Activa antes la voz que guía');const p=POSES.guerrero2;say(leer(p.n)+(p.r&&db.settings.sanskrit!==false?`, ${p.r}`:'')+`, lado derecho. ${p.c}`);},
 toggle(){yoga();if(!play||play.end)return;play.on=!play.on;play.last=Date.now();if(play.on){if(play.t<2)announce();}else hush();render();},
 prev(){step(play.t>3+play.s.steps[play.i].prep?0:-1);},skip(){step(1);},leave(){go('hoy');},
+cardio({m}){db.cardio.push({at:Date.now(),mins:+m});persist();render();},uncardio(){db.cardio.pop();persist();render();},
 async export(){const at=Date.now(),saved=()=>{db.backupAt=at;persist();render();},name=`tempo-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});saved();}catch(e){if(e.name!=='AbortError')toast('No se ha podido guardar la copia');}return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);saved();},

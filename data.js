@@ -38,18 +38,26 @@ const EX = [
 ['crunch','Crunch en polea','Core','Polea','Acerca las costillas a la pelvis. La cadera no se mueve.',60,'abdomen|oblicuos'],
 ['piernas','Elevación de piernas','Core','Peso corporal','Redondea la pelvis al subir y evita el balanceo.',60,'abdomen|oblicuos,antebrazo'],
 ['pallof','Press Pallof','Core','Polea','Resiste el giro con los brazos extendidos. Repite a cada lado.',60,'oblicuos,abdomen|gluteo'],
+['contrarios','Brazo y pierna contrarios','Core','Peso corporal','A cuatro patas, alarga un brazo y la pierna contraria sin mover la espalda. Repeticiones por lado.',45,'gluteo,abdomen|lumbar,hombro'],
+['alternos','Brazo y pierna alternos, boca arriba','Core','Peso corporal','Baja un brazo y la pierna contraria sin que la espalda se despegue del suelo. Repeticiones por lado.',45,'abdomen|oblicuos'],
+['planchalat','Plancha lateral','Core','Peso corporal','Codo bajo el hombro y cadera alta. Apoya las rodillas si lo necesitas. Repite a cada lado.',45,'oblicuos|gluteomed,hombro,abdomen','s'],
+['paseo','Paseo con una pesa','Core','Mancuernas','Camina erguida con la pesa en una mano, sin inclinarte. Repite con la otra.',60,'oblicuos,antebrazo|trapecio,gluteomed','s'],
+['cajon','Subida al cajón','Pierna','Mancuernas','Pie entero en el cajón. Sube empujando con esa pierna y baja despacio. Repeticiones por pierna.',90,'cuadriceps,gluteo|gluteomed,isquios'],
 ];
 export const EXERCISES = Object.fromEntries(EX.map(([id,name,group,gear,cue,rest,musc,unit]) => {const [prin,sec]=musc.split('|').map(x=>x?x.split(','):[]);return [id,{id,name,group,gear,cue,rest,prin,sec,unit:unit||'reps'}];}));
 export const GROUPS = ['Pecho','Espalda','Hombro','Brazos','Pierna','Glúteo','Core'];
 const r = (id,name,desc,stretch,list) => ({id,name,desc,stretch,ex:list.map(([id,s,min,max])=>({id,s,min,max}))});
 export const ROUTINES = [
+r('baseA','Base fuerte A','Sentadilla, remo y glúteo','estira-base',[['contrarios',2,8,8],['frontal',3,8,10],['remopolea',3,10,12],['hipthrust',3,10,12],['pressmaq',3,8,10],['pallof',2,10,10],['paseo',2,30,30]]),
+r('baseB','Base fuerte B','Prensa, jalón y una pierna','estira-base',[['alternos',2,8,8],['prensa',3,10,12],['jalon',3,10,12],['cajon',3,8,8],['femoral',2,10,12],['hombromanc',2,8,10],['abductores',2,12,15],['planchalat',2,20,20]]),
 r('torsoA','Torso A','Empuje y tirón pesados','estira-torso',[['banca',4,6,8],['remo',4,6,8],['hombromanc',3,8,10],['jalon',3,10,12],['laterales',3,12,15],['curl',3,10,12],['triceps',3,10,12]]),
 r('piernaA','Pierna A','Sentadilla y cuádriceps','estira-pierna',[['sentadilla',4,6,8],['rumano',3,8,10],['prensa',3,10,12],['femoral',3,10,12],['gemelo',4,12,15],['plancha',3,40,60]]),
 r('torsoB','Torso B','Dominadas, hombro y volumen','estira-torso',[['dominadas',4,5,8],['inclinado',4,8,10],['remopolea',3,10,12],['militar',3,6,8],['facepull',3,12,15],['martillo',3,10,12],['frances',3,10,12]]),
 r('piernaB','Pierna B','Glúteo e isquios','estira-pierna',[['hipthrust',4,8,10],['bulgara',3,8,10],['femoral',3,10,12],['extension',3,12,15],['abductores',3,15,20],['crunch',3,12,15]]),
 r('fullbody','Cuerpo completo','Para semanas con pocos días','estira-todo',[['sentadilla',3,6,8],['banca',3,6,8],['remomanc',3,8,10],['rumano',3,8,10],['hombromanc',3,8,10],['pallof',3,10,12]]),
 ];
-export const CYCLE = ['torsoA','piernaA','torsoB','piernaB'];
+// Rutinas que se van alternando en «Hoy».
+export const CYCLE = ['baseA','baseB'];
 
 // ---------- YOGA ----------
 // h: mantener (con unos segundos de preparación). d: los dos lados. v: paso rápido, sin preparación.
@@ -65,6 +73,20 @@ const lado = (side,...list) => list.map(([p,s]) => ({p,s,prep:4,side}));
 const ambos = (...list) => [...lado('derecho',...list),...vinyasa,...lado('izquierdo',...list),...vinyasa];
 const S = (id,name,kind,desc,focus,parts) => ({id,name,kind,desc,focus,steps:parts.flatMap(([part,...st])=>st.flat().map(x=>({...x,part})))});
 export const SESSIONS = [
+S('flex','Flexibilidad y core','casa','Cadera, piernas y espalda alta, con un bloque corto de core.','Flexibilidad',[
+ ['Llegar',h('respira',60),gatovaca(8),d('aguja',45)],
+ ['Core',times(2,d('contrarios',40)),times(2,h('toques',40)),times(2,h('puente',40)),d('almeja',40)],
+ ['Estirar',d('isquios',60),d('zancada',60),d('cuatro',60),h('mariposa',60),h('cachorro',60),h('esfinge',45)],
+ ['Relajación',h('savasana',180)]]),
+S('pilates','Pilates suelo','casa','Control del centro, glúteo y cadera, sin material.','Core y glúteo',[
+ ['Llegar',h('respira',90),h('bascula',60)],
+ ['Boca arriba',times(3,h('puentep',40)),times(3,h('toques',40))],
+ ['De lado',times(2,d('almeja',40)),times(2,d('piernalado',40))],
+ ['Apoyos',times(2,d('contrarios',40)),times(2,d('planchar',20))],
+ ['Cierre',gatovaca(6),h('nino',45),h('respira',60)]]),
+S('estira-base','Después de Base fuerte','estirar','Cadera, piernas, glúteo y pecho.','Todo el cuerpo',[
+ ['De pie',h('apertura',40),d('cuadriceps',40)],
+ ['Suelo',d('zancada',45),h('cachorro',50),d('isquios',50),d('cuatro',45),h('pecho',40)]]),
 S('vinyasa','Vinyasa completo','sesion','Saludos al sol, posturas de pie y suelo. La más dinámica.','Todo el cuerpo',[
  ['Llegar',h('facil',75),d('costado',30),gatovaca(6),h('nino',45),h('abajo',50)],
  ['Saludos al sol',h('montana',25),times(4,saludo(30))],

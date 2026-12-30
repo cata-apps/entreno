@@ -1,7 +1,7 @@
 import {EXERCISES,ROUTINES,CYCLE} from './data.js';
 // Nombre inicial de la app. No cambiar: se perdería el acceso a los datos guardados.
 const KEY='serie-v1';
-export const blank=()=>({v:1,custom:[],logs:[],yoga:[],active:null,draft:null,backupAt:0,settings:{voice:true,sound:true}});
+export const blank=()=>({v:1,custom:[],logs:[],yoga:[],active:null,draft:null,backupAt:0,settings:{voice:true,sound:true,sanskrit:true,voz:''}});
 export const num=x=>{const n=parseFloat(String(x??'').replace(',','.'));return Number.isFinite(n)&&n>=0?n:null;};
 // Comprueba la forma de una copia antes de sustituir los datos.
 export function parseBackup(text){
@@ -12,7 +12,7 @@ export function parseBackup(text){
     &&d.logs.every(l=>Number.isFinite(l?.at)&&Number.isFinite(l.mins)&&str(l.name)&&str(l.rid)&&Array.isArray(l.ex)&&l.ex.every(e=>exOk(e)&&sets(e.sets)))
     &&d.yoga.every(y=>Number.isFinite(y?.at)&&str(y.id)&&str(y.name)&&Number.isFinite(y.mins));
   if(!ok)throw new Error('formato');
-  return {...blank(),backupAt:Date.now(),custom:d.custom,logs:d.logs.map(l=>({...l,pr:Array.isArray(l.pr)?l.pr.filter(id=>l.ex.some(e=>e.id===id)):[]})),yoga:d.yoga,settings:{voice:d.settings?.voice!==false,sound:d.settings?.sound!==false}};
+  return {...blank(),backupAt:Date.now(),custom:d.custom,logs:d.logs.map(l=>({...l,pr:Array.isArray(l.pr)?l.pr.filter(id=>l.ex.some(e=>e.id===id)):[]})),yoga:d.yoga,settings:{voice:d.settings?.voice!==false,sound:d.settings?.sound!==false,sanskrit:d.settings?.sanskrit!==false,voz:str(d.settings?.voz)?d.settings.voz:''}};
 }
 export let db=blank();
 export function load(){const raw=localStorage.getItem(KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d?.v===1)db={...blank(),...d};}catch{localStorage.setItem(KEY+'-dañado',raw);}}

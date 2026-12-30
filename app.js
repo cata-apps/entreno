@@ -1,5 +1,6 @@
 import {EXERCISES as E,GROUPS,ROUTINES,SESSIONS,duration} from './data.js';
 import {POSES,figure} from './poses.js';
+import {demo,mini,mapa,corto} from './figuras-gym.js';
 import {db,load,save,replace,num,parseBackup,routine,lastSets,history,nextId,isRecord,volume,unsaved} from './store.js';
 const $=s=>document.querySelector(s),app=$('#app'),rest=$('#rest');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -18,9 +19,19 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add
 
 // ---------- Sonido, voz y pantalla encendida ----------
 let ac;const unlock=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();}catch{}};
-function chime(f=[660]){if(!db.settings.sound||!ac)return;f.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1);});}
+function chime(f=[660],wait=0,len=.9){if(!db.settings.sound||!ac)return;f.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+wait+i*.18;o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.1);});}
 const hush=()=>{try{speechSynthesis.cancel();}catch{}};
-function say(t){if(!db.settings.voice||!('speechSynthesis' in window))return;hush();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.95;const v=speechSynthesis.getVoices().find(v=>v.lang==='es-ES');if(v)u.voice=v;speechSynthesis.speak(u);}
+// Voces en español que el dispositivo deja usar a una web. Las sintéticas antiguas van al final.
+const ROBOT=/^(Eddy|Flo|Grandma|Grandpa|Abuela|Abuelo|Reed|Rocko|Sandy|Shelley)\b/i;
+function voices(){let l=[];try{l=speechSynthesis.getVoices();}catch{}const seen=new Set(),pais=new Intl.DisplayNames('es',{type:'region'});
+  return l.filter(v=>/^es\b/i.test(v.lang)).map(v=>{const lang=v.lang.replace('_','-'),name=v.name.replace(/\s*\(.*/,''),reg=lang.split('-')[1];let p='';try{p=reg?pais.of(reg.toUpperCase()):'';}catch{}
+    return {v,uri:v.voiceURI,lang,robot:ROBOT.test(name),label:`${name}${p?` (${p})`:''}${ROBOT.test(name)?', robótica':''}`};})
+    .sort((a,b)=>a.robot-b.robot||(b.lang==='es-ES')-(a.lang==='es-ES')).filter(x=>!seen.has(x.label)&&seen.add(x.label));}
+function say(t){if(!db.settings.voice||!('speechSynthesis' in window))return;hush();const u=new SpeechSynthesisUtterance(t),l=voices(),x=l.find(x=>x.uri===db.settings.voz)||l[0];u.lang=x?.lang||'es-ES';u.rate=.95;if(x)u.voice=x.v;speechSynthesis.speak(u);}
+const voiceOpts=()=>{const l=voices(),on=l.some(x=>x.uri===db.settings.voz)?db.settings.voz:'';return `<option value="">Automática</option>${l.map(x=>`<option value="${esc(x.uri)}" ${x.uri===on?'selected':''}>${esc(x.label)}</option>`).join('')}`;};
+const voiceUI=()=>`<label class="sw">Voz que guía<input type="checkbox" role="switch" data-setting="voice" ${db.settings.voice?'checked':''}></label><label class="sw">Decir el nombre en sánscrito<input type="checkbox" role="switch" data-setting="sanskrit" ${db.settings.sanskrit!==false?'checked':''}></label>
+  <div class="sw"><label for="voz">Qué voz</label><select id="voz" data-setting="voz">${voiceOpts()}</select></div><button class="link" data-act="listen">Escuchar un ejemplo</button>`;
+try{speechSynthesis.addEventListener('voiceschanged',()=>{const s=$('#voz');if(s)s.innerHTML=voiceOpts();});}catch{}
 let lock=null,asking=false;async function awake(){const want=document.visibilityState==='visible'&&(route()[0]==='entreno'||play?.on);
   if(want&&!lock&&!asking&&navigator.wakeLock){asking=true;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null);}catch{}asking=false;}else if(!want&&lock){lock.release();lock=null;}}
 
@@ -50,7 +61,7 @@ gym(){return `<h1>Gym</h1>${db.active?`<div class="stack"><a class="btn" href="#
 rutina(id){const r=routine(id);if(!r)return null;const own=db.custom.includes(r);
   return `${back('gym','Gym')}<h1>${esc(r.name)}</h1><p class="soft">${esc(r.desc||plural(r.ex.length,'ejercicio','ejercicios'))}</p>
   <div class="stack">${db.active?`<a class="btn" href="#entreno">Continuar ${esc(db.active.name)}</a>`:`<button class="btn" data-act="start" data-id="${r.id}">Empezar entreno</button>`}</div>
-  <ul class="list" style="margin-top:20px">${r.ex.map(e=>{const l=lastSets(db.logs,e.id);return `<li><a class="row chev" href="#ejercicio/${e.id}"><div><b>${E[e.id].name}</b><span class="soft small">${l?'Última vez: '+setTxt(l[0],e.id):E[e.id].gear}</span></div><span class="num">${goal(e)}</span></a></li>`;}).join('')}</ul>
+  <ul class="list" style="margin-top:20px">${r.ex.map(e=>{const l=lastSets(db.logs,e.id);return `<li><a class="row chev" href="#ejercicio/${e.id}"><span class="gthumb">${mini(e.id)}</span><div><b>${E[e.id].name}</b><span class="soft small">${l?'Última vez: '+setTxt(l[0],e.id):E[e.id].gear}</span></div><span class="num">${goal(e)}</span></a></li>`;}).join('')}</ul>
   <div class="stack">${own?`<button class="btn alt" data-act="edit" data-id="${r.id}">Editar</button><button class="btn alt" data-act="delr" data-id="${r.id}" data-sure="Toca otra vez para borrar">Borrar rutina</button>`:`<button class="btn alt" data-act="dup" data-id="${r.id}">Duplicar y editar</button>`}</div>`;},
 editar(){const d=db.draft;if(!d)return null;return `<div class="top"><button class="link" data-act="cancel">Cancelar</button></div><h1>${d.id?'Editar rutina':'Nueva rutina'}</h1>
   <label class="field">Nombre<input class="inp" data-draft="name" maxlength="40" value="${esc(d.name)}" placeholder="Por ejemplo, Glúteo y core"></label>
@@ -59,10 +70,10 @@ editar(){const d=db.draft;if(!d)return null;return `<div class="top"><button cla
   <div class="stack"><button class="btn alt" data-act="pick" data-mode="draft">Añadir ejercicio</button><button class="btn" data-act="saver">Guardar rutina</button></div>`;},
 elegir(){if(!pick)return null;const f=pick.group;return `<div class="top"><button class="link" data-act="unpick">‹ Volver</button></div><h1>${pick.mode==='swap'?'Cambiar ejercicio':'Elegir ejercicio'}</h1>
   <div class="chips">${['Todos',...GROUPS].map(g=>`<button data-act="group" data-g="${g}" aria-pressed="${g===f}">${g}</button>`).join('')}</div>
-  <ul class="list">${Object.values(E).filter(e=>f==='Todos'||e.group===f).map(e=>`<li><button class="row" data-act="choose" data-id="${e.id}"><div><b>${e.name}</b><span class="soft small">${e.group}, ${e.gear.toLowerCase()}</span></div></button></li>`).join('')}</ul>`;},
+  <ul class="list">${Object.values(E).filter(e=>f==='Todos'||e.group===f).map(e=>`<li><button class="row" data-act="choose" data-id="${e.id}"><span class="gthumb">${mini(e.id)}</span><div><b>${e.name}</b><span class="soft small">${corto(e.prin)}. ${e.gear}</span></div></button></li>`).join('')}</ul>`;},
 entreno(){const a=db.active;if(!a)return null;const c=count();return `<div class="top"><a class="link" href="#hoy">‹ Hoy</a><span class="soft" id="elapsed"></span></div><h1>${esc(a.name)}</h1><p class="soft">${c.done} de ${plural(c.all,'serie','series')}</p><div class="prog"><i style="transform:scaleX(${c.all?c.done/c.all:0})"></i></div>
-  ${a.ex.map((x,i)=>{const e=E[x.id],prev=lastSets(db.logs,x.id),t=x.goal;return `<section class="ex"><div class="exh"><h2>${e.name}</h2><button class="more" data-act="menu" data-i="${i}" aria-label="Opciones de ${e.name}" aria-expanded="${menu===i}">···</button></div><p class="soft small">Objetivo: ${goal(t)}. Descanso ${mmss(e.rest)}.</p>
-  ${menu===i?`<p class="small">${e.cue}</p><div class="tools"><button class="link" data-act="pick" data-mode="swap" data-i="${i}">Cambiar ejercicio</button><button class="link" data-act="rmset" data-i="${i}">Quitar última serie</button><button class="link" data-act="rmex" data-i="${i}" data-sure="Toca otra vez para quitarlo">Quitar ejercicio</button></div>`:''}
+  ${a.ex.map((x,i)=>{const e=E[x.id],prev=lastSets(db.logs,x.id),t=x.goal;return `<section class="ex"><div class="exh"><button class="gthumb" data-act="menu" data-i="${i}" aria-label="Ver cómo se hace ${e.name}" aria-expanded="${menu===i}">${mini(x.id)}</button><div><h2>${e.name}</h2><p class="soft small">${corto(e.prin)}</p></div><button class="more" data-act="menu" data-i="${i}" aria-label="Opciones de ${e.name}" aria-expanded="${menu===i}">···</button></div><p class="soft small">Objetivo: ${goal(t)}. Descanso ${mmss(e.rest)}.</p>
+  ${menu===i?`${demo(x.id,e.name)}<p>${e.cue}</p>${mapa(e)}<div class="tools"><button class="link" data-act="pick" data-mode="swap" data-i="${i}">Cambiar ejercicio</button><button class="link" data-act="rmset" data-i="${i}">Quitar última serie</button><button class="link" data-act="rmex" data-i="${i}" data-sure="Toca otra vez para quitarlo">Quitar ejercicio</button></div>`:''}
   <div class="set head" aria-hidden="true"><span></span><span>${e.gear==='Mancuernas'?'kg por mancuerna':e.gear==='Peso corporal'?'kg añadidos':'kg'}</span><span>${e.unit==='s'?'segundos':'reps'}</span><span></span></div>
   ${x.sets.map((s,j)=>{const p=prev?.[j]||prev?.at(-1);return `<div class="set${s.done?' done':''}"><span class="n">${j+1}</span><input class="inp" inputmode="decimal" data-set="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="${p?.w?fmt(p.w):'0'}" aria-label="${e.name}, serie ${j+1}, kilos"><input class="inp" inputmode="numeric" data-set="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${p?p.r:t.min}" aria-label="${e.name}, serie ${j+1}, ${e.unit==='s'?'segundos':'repeticiones'}"><button class="chk" data-act="check" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Serie ${j+1} hecha"><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg></button></div>`;}).join('')}
   <button class="link" data-act="addset" data-i="${i}">Añadir serie</button></section>`;}).join('')}
@@ -74,22 +85,22 @@ resumen(at){const l=db.logs.find(l=>l.at===+at);if(!l)return null;const s=SESSIO
 yoga(){return `<h1>Yoga</h1><h2>Sesiones completas</h2><ul class="list">${SESSIONS.filter(s=>s.kind==='sesion').map(rowS).join('')}</ul><h2>Estirar tras el gym</h2><ul class="list">${SESSIONS.filter(s=>s.kind!=='sesion').map(rowS).join('')}</ul>`;},
 sesion(id){const s=SESSIONS.find(s=>s.id===id);if(!s)return null;const parts=[...new Set(s.steps.map(x=>x.part))];
   return `${back('yoga','Yoga')}<h1>${s.name}</h1><p class="soft">${mins(s)} min. ${s.desc}</p><div class="stack"><button class="btn yoga" data-act="play" data-id="${id}">Empezar sesión</button></div>
-  <label class="sw" style="margin-top:14px">Voz que guía<input type="checkbox" role="switch" data-setting="voice" ${db.settings.voice?'checked':''}></label>
+  <details class="voz"><summary>Voz y sánscrito</summary>${voiceUI()}</details>
   ${parts.map(p=>{const st=s.steps.filter(x=>x.part===p),m=new Map();st.forEach(x=>m.set(x.p,(m.get(x.p)||0)+x.s+x.prep));return `<h2>${p}, ${Math.max(1,Math.round(st.reduce((a,x)=>a+x.s+x.prep,0)/60))} min</h2><ul class="list">${[...m].map(([k])=>`<li class="row"><div class="thumb">${figure(k)}</div><div><b>${POSES[k].n}</b><span class="soft small">${POSES[k].s}</span></div></li>`).join('')}</ul>`;}).join('')}
   <p class="soft small" style="margin-top:24px">Si algo duele, sal de la postura. Notar estiramiento es normal; el dolor agudo, no.</p>`;},
 practica(){if(!play)return null;const s=play.s,x=s.steps[play.i];if(play.end)return `<div class="stage">${figure('facil')}</div><h1>Sesión terminada</h1><p class="soft">${s.name}, ${Math.max(1,Math.round(play.real/60))} min.</p><div class="ctl" style="grid-template-columns:1fr"><button class="main" data-act="leave">Volver a hoy</button></div>`;
   const P=POSES[x.p],nx=s.steps[play.i+1];
   return `<div class="top"><button class="link" data-act="leave" data-sure="Toca otra vez para salir">Salir</button><span class="soft" id="left"></span></div><div class="prog"><i id="bar"></i></div>
-  <div class="stage">${figure(x.p,x.side==='izquierdo')}</div><p class="soft" id="phase"></p><h1>${P.n}${x.side?', lado '+x.side:''}</h1><div class="clock" id="clock" role="timer"></div><p class="cue">${P.c}</p><p class="soft small">${nx?'Después: '+POSES[nx.p].n+(nx.side&&nx.side!==x.side?', lado '+nx.side:''):'Última postura'}</p>
+  <div class="stage">${figure(x.p,x.side==='izquierdo')}</div><p class="soft" id="phase"></p><h1>${P.n}${x.side?', lado '+x.side:''}</h1><p class="soft" lang="sa-Latn">${P.s}</p><div class="clock" id="clock" role="timer"></div><p class="cue">${P.c}</p><p class="soft small">${nx?'Después: '+POSES[nx.p].n+(nx.side&&nx.side!==x.side?', lado '+nx.side:''):'Última postura'}</p>
   <div class="ctl"><button data-act="prev">Anterior</button><button class="main" data-act="toggle">${play.on?'Pausa':'Seguir'}</button><button data-act="skip">Siguiente</button></div>`;},
 progreso(){const ids=[...new Set(db.logs.flatMap(l=>l.ex.map(e=>e.id)))],all=[...db.logs.map(l=>({at:l.at,n:l.name,m:l.mins,h:`resumen/${l.at}`})),...db.yoga.map(y=>({at:y.at,n:y.name,m:y.mins,h:`sesion/${esc(y.id)}`}))].sort((a,b)=>b.at-a.at);
   const w=Date.now()-28*864e5,g=db.logs.filter(l=>l.at>w),y=db.yoga.filter(l=>l.at>w);
   return `<h1>Progreso</h1>${all.length?`<h2>Últimas cuatro semanas</h2><dl class="facts" style="margin-top:4px"><dt>Entrenos de gym</dt><dd>${g.length}</dd><dt>Sesiones de yoga</dt><dd>${y.length}</dd><dt>Minutos en total</dt><dd>${fmt([...g,...y].reduce((a,x)=>a+x.mins,0))}</dd></dl>`:'<div class="empty"><b>Aún no hay entrenos</b><p>Termina una rutina o una sesión y aquí verás tu historial y la evolución de cada ejercicio.</p></div>'}
   ${ids.length?`<h2>Por ejercicio</h2><ul class="list">${ids.map(id=>`<li><a class="row chev" href="#ejercicio/${id}"><div><b>${E[id].name}</b><span class="soft small">${plural(history(db.logs,id).length,'entreno','entrenos')}</span></div><span class="num">${setTxt(history(db.logs,id).at(-1).best,id)}</span></a></li>`).join('')}</ul>`:''}
   ${all.length?`<h2>Historial</h2><ul class="list">${all.slice(0,40).map(x=>`<li><a class="row chev" href="#${x.h}"><div><b>${esc(x.n)}</b><span class="soft small">${date(x.at)}</span></div><span class="num">${x.m} min</span></a></li>`).join('')}</ul>`:''}
-  <h2>Ajustes</h2><label class="sw">Voz en yoga<input type="checkbox" role="switch" data-setting="voice" ${db.settings.voice?'checked':''}></label><label class="sw">Sonidos<input type="checkbox" role="switch" data-setting="sound" ${db.settings.sound?'checked':''}></label>
+  <h2>Ajustes</h2><label class="sw">Sonidos<input type="checkbox" role="switch" data-setting="sound" ${db.settings.sound?'checked':''}></label><h2>Voz de yoga</h2>${voiceUI()}
   <h2>Copia de seguridad</h2><p class="soft small">Tus datos se guardan solo en este iPhone. Guarda una copia de vez en cuando.</p><div class="stack"><button class="btn alt" data-act="export">Guardar copia</button><button class="btn alt" data-act="import" data-sure="Sustituirá tus datos. Toca otra vez">Recuperar copia</button></div><input type="file" id="file" accept=".json,application/json" hidden>`;},
-ejercicio(id){if(!Object.hasOwn(E,id))return null;const e=E[id],h=history(db.logs,id);return `<div class="top"><button class="link" data-act="back">‹ Volver</button></div><h1>${e.name}</h1><p class="soft">${e.group}, ${e.gear.toLowerCase()}. Descanso ${mmss(e.rest)}.</p><p>${e.cue}</p>
+ejercicio(id){if(!Object.hasOwn(E,id))return null;const e=E[id],h=history(db.logs,id);return `<div class="top"><button class="link" data-act="back">‹ Volver</button></div><h1>${e.name}</h1><p class="soft">${e.group}, ${e.gear.toLowerCase()}. Descanso ${mmss(e.rest)}.</p>${demo(id,e.name)}<p>${e.cue}</p>${mapa(e)}
   ${h.length?`<h2>${h.some(x=>x.best.w)?'Mejor peso por entreno (kg)':e.unit==='s'?'Mejor tiempo por entreno (s)':'Más repeticiones por entreno'}</h2>${chart(h)}<h2>Entrenos</h2><ul class="list">${[...h].reverse().map(x=>`<li class="row"><div><b>${date(x.at)}</b><span class="soft small">${x.sets.map(s=>setTxt(s,id)).join(', ')}</span></div></li>`).join('')}</ul>`:'<div class="empty"><b>Sin registros todavía</b><p>Cuando lo entrenes, aquí verás la evolución.</p></div>'}`;}
 };
 function chart(all){const h=all.slice(-20),k=all.some(x=>x.best.w)?'w':'r',v=h.map(x=>x.best[k]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.15||Math.max(1,hi*.1),a=Math.max(0,lo-pad),b=hi+pad,W=340,H=170;
@@ -107,9 +118,12 @@ function render(){const [n,id]=route(),html=Object.hasOwn(V,n)?V[n](id):null;if(
   if(shown!==location.hash){scrollTo(0,0);shown=location.hash;app.focus({preventScroll:true});}tick();awake();}
 
 // ---------- Relojes (basados en la hora real) ----------
+// Cuenta atrás: un pitido corto en cada uno de los últimos 5 segundos, programado un poco antes para que caiga justo a tiempo.
+let beep=null;
 function tick(){const a=db.active,el=$('#elapsed');if(el&&a)el.textContent=`${Math.floor((Date.now()-a.at)/60000)} min`;
   const show=!!a?.rest&&!play;rest.hidden=!show;document.body.classList.toggle('resting',show);
-  if(a?.rest){const l=Math.ceil((a.rest-Date.now())/1000);if(l<=0&&!a.rang){a.rang=true;persist();if(l>-5)chime([660,880,660]);}
+  if(a?.rest){const l=Math.ceil((a.rest-Date.now())/1000);const ms=a.rest-Date.now(),n=Math.floor(ms/1000);if(ms>0&&n<=5&&ms-n*1000<=300&&beep!==n){beep=n;if(n)chime([880],(ms-n*1000)/1000,.15);}
+    if(l<=0&&!a.rang){a.rang=true;persist();if(l>-5)chime([660,880,660]);}
     if(l<-60){a.rest=null;persist();rest.hidden=true;}else if(show){if(!rest.firstChild)rest.innerHTML='<strong><small></small><span role="timer"></span></strong><button data-act="rest" data-d="-15" aria-label="Quitar 15 segundos">−15</button><button data-act="rest" data-d="15" aria-label="Añadir 15 segundos">+15</button><button data-act="rest" data-d="0">Saltar</button>';
       rest.classList.toggle('over',l<=0);rest.querySelector('small').textContent=l>0?'Descanso':'Descanso terminado';rest.querySelector('span').textContent=l>0?mmss(l):'Siguiente serie';}}
   if(play&&!play.end)yoga();}
@@ -119,7 +133,8 @@ function yoga(){const now=Date.now();if(play.on){const dt=(now-play.last)/1000;p
   const x=play.s.steps[play.i],prep=play.t<x.prep;if(!prep&&!play.rang&&play.on){play.rang=true;if(x.prep)chime([523]);}
   const c=$('#clock');if(!c)return;c.textContent=mmss(Math.ceil((prep?x.prep:total())-play.t));$('#phase').textContent=play.on?(prep?'Prepárate':x.part):'En pausa';
   const all=duration(play.s),done=play.s.steps.slice(0,play.i).reduce((a,x)=>a+x.s+x.prep,0)+play.t;$('#bar').style.transform=`scaleX(${done/all})`;$('#left').textContent=`Quedan ${Math.max(1,Math.round((all-done)/60))} min`;}
-function announce(){const x=play.s.steps[play.i],p=POSES[x.p];say(p.n+(x.side&&x.prep===PREP_LONG?`, lado ${x.side}`:x.side?`, ${x.side}`:'')+(x.prep===PREP_LONG?`. ${p.c}`:''));}
+const leer=s=>s.replace(/ (I{1,3})$/,(_,n)=>' '+['uno','dos','tres'][n.length-1]);
+function announce(){const x=play.s.steps[play.i],p=POSES[x.p],largo=x.prep===PREP_LONG;say(leer(p.n)+(db.settings.sanskrit!==false?`, ${p.r}`:'')+(x.side?`, ${largo?'lado ':''}${x.side}`:'')+(largo?`. ${p.c}`:''));}
 const PREP_LONG=6;
 function step(d){const i=play.i+d;if(i>=play.s.steps.length){play.end=true;play.on=false;db.yoga.push({at:Date.now(),id:play.s.id,name:play.s.name,mins:Math.max(1,Math.round(play.real/60))});persist();chime([523,659,784]);say('Sesión terminada');render();return;}
   play.i=Math.max(0,i);play.t=0;play.rang=false;play.last=Date.now();if(play.on)announce();render();}
@@ -136,12 +151,12 @@ check({i,j}){const x=db.active.ex[i],s=x.sets[j];if(s.done)s.done=false;else{con
   if(s.w==='')s.w=p?.w?String(p.w).replace('.',','):'';if(s.r==='')s.r=String(p?p.r:x.goal.min);
   if(!num(s.r))return toast(`Escribe ${E[x.id].unit==='s'?'los segundos':'las repeticiones'} de la serie`);
   s.done=true;const n=x.sets[+j+1];if(n&&!n.done&&n.w===''&&s.w)n.w=s.w;
-  db.active.rang=false;db.active.rest=count().done<count().all?Date.now()+E[x.id].rest*1000:null;}persist();render();},
+  beep=null;db.active.rang=false;db.active.rest=count().done<count().all?Date.now()+E[x.id].rest*1000:null;}persist();render();},
 addset({i}){db.active.ex[i].sets.push(newSets(1)[0]);persist();render();},
 rmset({i}){const s=db.active.ex[i].sets;if(s.length>1)s.pop();else toast('Para quitar la única serie, quita el ejercicio');persist();render();},
 rmex({i}){db.active.ex.splice(i,1);menu=null;persist();render();},
 menu({i}){menu=menu===+i?null:+i;render();},
-rest({d}){const a=db.active;if(!a)return;if(+d&&a.rest){a.rest=Math.max(Date.now(),a.rest)+d*1000;a.rang=false;if(a.rest<=Date.now())a.rest=null;}else a.rest=null;persist();tick();},
+rest({d}){const a=db.active;if(!a)return;beep=null;if(+d&&a.rest){a.rest=Math.max(Date.now(),a.rest)+d*1000;a.rang=false;if(a.rest<=Date.now())a.rest=null;}else a.rest=null;persist();tick();},
 finish(){const a=db.active,ex=a.ex.map(x=>({id:x.id,sets:x.sets.filter(s=>s.done&&num(s.r)).map(s=>({w:num(s.w),r:num(s.r)}))})).filter(x=>x.sets.length);if(!ex.length)return;
   const log={at:Date.now(),rid:a.rid,name:a.name,stretch:a.stretch,mins:Math.max(1,Math.round((Date.now()-a.at)/60000)),ex,pr:[...new Set(ex.filter(x=>isRecord(db.logs,x.id,x.sets)).map(x=>x.id))]};
   db.logs.push(log);db.active=null;if(!persist()){db.logs.pop();db.active=a;return;}go(`resumen/${log.at}`);},
@@ -163,6 +178,7 @@ group({g}){pick.group=g;const x=$('.chips').scrollLeft;render();$('.chips').scro
 choose({id}){const {mode,i}=pick;if(mode==='draft')db.draft.ex.push(defaults(id));else if(mode==='add')db.active.ex.push(activeEx(defaults(id)));else{const o=db.active.ex[i],n=E[id].unit===E[o.id].unit?{...o.goal,id}:defaults(id);db.active.ex[i]={...activeEx(n),sets:newSets(o.sets.length)};}menu=null;persist();toast(`${E[id].name}, añadido`);location.replace(mode==='draft'?'#editar':'#entreno');},
 back(){if(window.history.length>1)window.history.back();else go('progreso');},
 play({id}){unlock();play={s:SESSIONS.find(s=>s.id===id),i:0,t:0,real:0,on:true,last:Date.now()};announce();go('practica');},
+listen(){if(!db.settings.voice)return toast('Activa antes la voz que guía');const p=POSES.guerrero2;say(leer(p.n)+(db.settings.sanskrit!==false?`, ${p.r}`:'')+`, lado derecho. ${p.c}`);},
 toggle(){yoga();if(!play||play.end)return;play.on=!play.on;play.last=Date.now();if(play.on){if(play.t<2)announce();}else hush();render();},
 prev(){step(play.t>3+play.s.steps[play.i].prep?0:-1);},skip(){step(1);},leave(){go('hoy');},
 async export(){const at=Date.now(),saved=()=>{db.backupAt=at;persist();render();},name=`tempo-${new Date().toLocaleDateString('sv-SE')}.json`,f=new File([JSON.stringify({...db,active:null,draft:null})],name,{type:'application/json'});
@@ -176,7 +192,7 @@ document.addEventListener('click',ev=>{unlock();const b=ev.target.closest('[data
   armed=null;clearTimeout(armT);A[b.dataset.act](b.dataset);});
 document.addEventListener('input',ev=>{const d=ev.target.dataset;if(d.set&&db.active){const s=db.active.ex[d.i].sets[d.j];s[d.set]=ev.target.value.replace(/[^\d.,]/g,'');persist();}
   else if(d.draft&&db.draft){if(d.i!==undefined)db.draft.ex[d.i][d.draft]=ev.target.value;else db.draft.name=ev.target.value;persist();}
-  else if(d.setting){db.settings[d.setting]=ev.target.checked;persist();}});
+  else if(d.setting){db.settings[d.setting]=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;persist();if(d.setting==='voz')A.listen();}});
 document.addEventListener('change',async ev=>{if(ev.target.id!=='file'||!ev.target.files[0])return;try{replace(parseBackup(await ev.target.files[0].text()));toast('Copia recuperada');render();}catch{toast('Ese archivo no es una copia válida de Tempo');ev.target.value='';}});
 addEventListener('hashchange',render);
 load();navigator.storage?.persist?.();render();
